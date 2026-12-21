@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sicilia Compras</title>
+<meta name="theme-color" content="#7A1A20">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Compras">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+html,body{margin:0;height:100%;background:#F8F0EA;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+#f{position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#F8F0EA}
+#sp{position:fixed;inset:0;background:#7A1A20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;z-index:5;transition:opacity .4s}
+#sp img{width:150px;height:150px;border-radius:34px}
+#sp i{width:26px;height:26px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+#sp.fuera{opacity:0;pointer-events:none}
+#ban{position:fixed;left:10px;right:10px;bottom:14px;max-width:460px;margin:0 auto;background:#fff;color:#1E1414;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(40,10,10,.25);z-index:6;font-size:14px}
+#ban[hidden]{display:none}
+#ban b{display:block;font-size:15px}
+#ban button{border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer}
+#bOk{background:#7A1A20;color:#fff}#bNo{background:none;color:#5B4C47}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;color:#1E1414;z-index:7;background:#F8F0EA}
+</style>
+</head>
+<body>
+<div id="sp"><img src="icono-512.png" alt="Sicilia Compras"><i></i></div>
+<iframe id="f" title="Sicilia Compras" allow="camera; clipboard-write; autoplay"></iframe>
+<div id="ban" hidden><span style="flex:1"><b>Activa los avisos</b>Para enterarte de pedidos y compras aunque la app esté cerrada.</span><button id="bNo">Ahora no</button><button id="bOk">Activar</button></div>
+<div id="err"><div><b>Falta configurar la app.</b><br>Abre config.js y pega la URL de la aplicación web.</div></div>
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script>
+(function () {
+  var C = window.SC_CONFIG || {}, f = document.getElementById('f'), sp = document.getElementById('sp'), ban = document.getElementById('ban');
+  var FB = !!(C.firebase && C.firebase.apiKey && C.vapidKey && window.firebase), reg = null, token = '', app = null, msg = null;
+  if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(C.appsScriptUrl || '')) { document.getElementById('err').style.display = 'flex'; sp.classList.add('fuera'); return; }
+  f.src = C.appsScriptUrl;
+  f.onload = function () { setTimeout(function () { sp.classList.add('fuera'); }, 300); };
+  setTimeout(function () { sp.classList.add('fuera'); }, 9000);
+
+  function plataforma() { var u = navigator.userAgent; return /Android/i.test(u) ? 'Android' : /iPhone|iPad/i.test(u) ? 'iPhone' : /Windows/i.test(u) ? 'Windows' : 'Otro'; }
+  function permiso() { return 'Notification' in window ? Notification.permission : 'no'; }
+  function estado(extra) {
+    if (!app) return;
+    var m = { sc: 'app', permiso: FB ? permiso() : 'sin-firebase', token: token, plataforma: plataforma() };
+    for (var k in extra || {}) m[k] = extra[k];
+    try { app.postMessage(m, '*'); } catch (e) {}
+  }
+  window.addEventListener('message', function (e) {
+    if (!e.data || e.data.sc !== 1) return;
+    app = e.source;
+    if (e.data.tipo === 'activar') activar(); else estado();
+  });
+
+  function obtenerToken() {
+    if (!FB || !reg) return;
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(C.firebase);
+      msg = msg || firebase.messaging();
+      msg.getToken({ vapidKey: C.vapidKey, serviceWorkerRegistration: reg }).then(function (t) {
+        if (t) { token = t; ban.hidden = true; estado(); }
+      }).catch(function (e) { console.log('Token', e); });
+      msg.onMessage(function () { estado({ nuevo: true }); });
+    } catch (e) { console.log(e); }
+  }
+  function activar() {
+    if (!FB) { alert('Las notificaciones todavía no están configuradas. Avisa al administrador.'); return; }
+    if (!('Notification' in window)) { alert('Este celular no permite notificaciones aquí. En iPhone, primero agrega la app a la pantalla de inicio.'); return; }
+    Notification.requestPermission().then(function (p) { if (p === 'granted') obtenerToken(); else ban.hidden = true; estado(); });
+  }
+  document.getElementById('bOk').onclick = activar;
+  document.getElementById('bNo').onclick = function () { ban.hidden = true; try { localStorage.setItem('sc_ban_no', String(Date.now())); } catch (e) {} };
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('firebase-messaging-sw.js').then(function (r) {
+      reg = r;
+      if (!FB) return;
+      if (permiso() === 'granted') obtenerToken();
+      else if (permiso() === 'default') {
+        var no = 0; try { no = Number(localStorage.getItem('sc_ban_no') || 0); } catch (e) {}
+        if (Date.now() - no > 3 * 86400000) setTimeout(function () { ban.hidden = false; }, 5000);
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
