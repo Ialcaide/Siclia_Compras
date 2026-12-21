@@ -4,7 +4,7 @@
       (si los dejas vacíos, la app igual se instala y funciona, solo que sin
       notificaciones con el celular bloqueado). */
 self.SC_CONFIG = {
-  appsScriptUrl: 'PEGA_AQUI_LA_URL_QUE_TERMINA_EN_/exec',
+  appsScriptUrl: 'https://script.google.com/macros/s/AKfycb.../exec',
   firebase: {
     apiKey: '',
     authDomain: '',
