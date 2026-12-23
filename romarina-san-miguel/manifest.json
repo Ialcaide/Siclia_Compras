@@ -1,7 +1,7 @@
 {
-  "name": "Compras Romarina San Miguel",
-  "short_name": "Romarina SM",
-  "description": "Pedidos y compras · Romarina San Miguel",
+  "name": "Compras Romarina Zona Rosa",
+  "short_name": "Romarina ZR",
+  "description": "Pedidos y compras · Romarina Zona Rosa",
   "lang": "es-EC",
   "start_url": "./",
   "scope": "./",
