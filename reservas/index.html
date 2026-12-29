@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reservas Sicilia</title>
+<meta name="theme-color" content="#7A1417">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reservas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+html,body{margin:0;height:100%;background:#7A1920;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+#f{position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#FCF7F0}
+#sp{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#7A1920;color:#F5D9C8;z-index:5;transition:opacity .5s}
+#sp.fuera{opacity:0;pointer-events:none}
+#sp img{width:170px;animation:a .7s .1s both}
+#sp p{margin:0;font-size:14px;opacity:.85}
+#sp .b{width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+#sp .b i{display:block;width:40%;height:100%;background:#E8935F;animation:c 1.1s ease-in-out infinite}
+#er{display:none;max-width:320px;text-align:center;font-size:14px;line-height:1.45}
+#er button{margin-top:12px;border:0;border-radius:10px;padding:10px 18px;font-weight:700;background:#E8935F;color:#fff;font-size:15px}
+@keyframes a{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes c{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){#sp img,#sp .b i{animation:none}}
+</style>
+</head>
+<body>
+<div id="sp" role="status"><img src="icono-512.png" alt="Restaurante Sicilia"><p id="msg">Abriendo reservas…</p><div class="b"><i></i></div>
+<div id="er"><b>No hay conexión.</b><br>Revisa el internet o los datos del celular e inténtalo otra vez.<br><button onclick="location.reload()">Reintentar</button></div></div>
+<iframe id="f" title="Reservas Sicilia" allow="clipboard-write"></iframe>
+<script src="config.js"></script>
+<script>
+(function () {
+  var C = self.RS_CONFIG || {}, f = document.getElementById('f'), sp = document.getElementById('sp'), listo = false;
+  if (!C.appsScriptUrl || C.appsScriptUrl.indexOf('/exec') < 0 || C.appsScriptUrl.indexOf('PEGA_AQUI') >= 0) {
+    document.getElementById('msg').textContent = 'Falta pegar el enlace del sistema en config.js'; return;
+  }
+  function fallo() { if (listo) return; document.querySelector('#sp .b').style.display = 'none'; document.getElementById('msg').style.display = 'none'; document.getElementById('er').style.display = 'block'; }
+  if (!navigator.onLine) { fallo(); return; }
+  f.onload = function () { listo = true; setTimeout(function () { sp.classList.add('fuera'); }, 250); };
+  f.src = C.appsScriptUrl;
+  setTimeout(function () { if (!listo) document.getElementById('msg').textContent = 'Conectando… (el internet está lento)'; }, 8000);
+  setTimeout(fallo, 30000);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
